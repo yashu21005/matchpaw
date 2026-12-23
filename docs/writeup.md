@@ -51,7 +51,16 @@ Showing urgent, nearly finished bills first brings most of the benefit. Reservin
 - A bill is held for a person to check if the clinic is not confirmed, the invoice is missing or reused, the price is unusual, the rescuer has three open bills, or **the photo has been used before**.
 - Held bills get no match and cannot receive gifts. A flag never rejects a bill by itself.
 
-**Reused-photo check.** [Large held-out test still running. Add its results here.]
+**Reused-photo check.** A plain JavaScript check (2.7 KB, no neural network) looks for matching details that moved together. We tried it on 20 breeds, fixed the cutoff, then scored it once on 500 real photos from 17 other breeds (Oxford-IIIT Pet): 250 stored, 250 not.
+
+| Edit (simulated) | Reused photos found | New photos wrongly held | AUC |
+|---|---|---|---|
+| Light crop | 100% | 2.8% | 1.000 |
+| Medium crop, recolour | 100% | 1.6% | 0.999 |
+| Heavy crop, low quality | 98.8% | 1.6% | 0.999 |
+| Rotated, caption, sticker | 99.6% | 2.4% | 0.999 |
+
+Half the photos in each crop test were also mirrored at random. About half of the wrong holds (11 of 21) came from three pairs showing what looks like the same animal in the same scene; we still count them as errors. This is separate from the waiting-time model's score. The edits are simulated, not real fraud, and wrong holds will rise as more photos are stored, so a large launch needs a stricter cutoff or a first-stage filter.
 
 In this demo the limits, photo index and reviewer desk live on one device. A real launch must run them on a server with verified accounts.
 
