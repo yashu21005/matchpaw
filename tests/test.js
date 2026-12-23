@@ -11,4 +11,16 @@ for (let t = 0; t < 400; t++) {
 a.equal(E.gift({ bill: 100, raised: 0, match: 50 }, 0), null); a.equal(E.gift({ bill: 100, raised: 100, match: 0 }, 5), null);
 a.deepEqual(E.gift({ bill: 100, raised: 0, match: 50 }, 50), { own: 50, match: 50, raised: 100, left: 0 });
 a.deepEqual(E.gift({ bill: 101, raised: 0, match: 51 }, 500), { own: 101, match: 0, raised: 101, left: 51 });
+// guards
+const L = E.LIMITS, b = o => ({ need: 'Sterilisation', bill: 200, raised: 0, invoice: 'A-1', clinic: 'Vet One', rescuer: 'r', ...o }), x1 = b({});
+a.deepEqual(E.billFlags(x1, [x1]), []);
+a.deepEqual(E.billFlags(b({ invoice: ' a 1 ', clinic: 'VET ONE', rescuer: 'z' }), [x1]), ['invoice already used']);
+a.equal(E.billFlags(b({ invoice: '', bill: 9000 }), []).length, 2); a.deepEqual(E.billFlags(b({ invoice: 'q' }), [x1, x1, x1]), ['too many open bills']);
+a.deepEqual(E.allocate([{ bill: 100, raised: 0, risk: .9, held: true }, { bill: 100, raised: 0, risk: .1 }], 500), [0, 50]);
+a.deepEqual(E.gift({ bill: 900, raised: 0, match: 450 }, 450, 200), { own: 450, match: 200, raised: 650, left: 250 });
+for (let gap = 1; gap < 300; gap++) for (const cap of [0, 7, 200]) { const p = { bill: gap, raised: 0, match: Math.ceil(gap / 2) }, f = E.finishAmount(p, cap); a.equal(E.gift(p, f, cap).raised, gap); if (f > 1) a(E.gift(p, f - 1, cap).raised < gap); }
+// one account trying to drain a RM 5,000 pool in a day, one gift every 2 seconds
+let log = [], drained = 0; for (let t = 0; t < 864e5; t += 2000) { const u = E.guard(log.slice(-400), t); if (!u.ok) continue; const r = E.gift({ bill: 5000, raised: 0, match: 2500 }, 100, u.cap); log.push({ t, match: r.match }); drained += r.match; if (!u.cap && log.length > 50) break; }
+a.equal(drained, L.donorMatchPerDay);
+console.log('PASS guards: one account can draw at most RM', drained, 'of match a day');
 console.log('PASS parity max diff', worst.toExponential(1), '| allocator optimal in 400/400 random cases | urgency-weighted bills fully matchable, synthetic: allocator', k.toFixed(0), 'vs equal split', q.toFixed(0));

@@ -1,10 +1,26 @@
 // Pure logic shared by the page and the tests.
+// Price ranges are illustrative placeholders (RM). A partner clinic must replace them.
+const PRICES = { "Sterilisation": [80, 450], "Vaccination course": [40, 250], "Deworming and vaccines": [40, 280], "Skin treatment": [60, 500], "Dental work": [120, 900], "Surgery": [300, 3500] };
+const LIMITS = { donorMatchPerDay: 200, giftsPerMinute: 5, openBillsPerRescuer: 3 };
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const Engine = {
+  PRICES, LIMITS,
+  // Reasons a bill must be checked by a person before sponsor money is reserved.
+  billFlags(b, all) { const r = PRICES[b.need], f = [], inv = norm(b.invoice);
+    if (!inv) f.push('no invoice number');
+    else if (all.some(o => o !== b && norm(o.invoice) === inv && norm(o.clinic) === norm(b.clinic))) f.push('invoice already used');
+    if (!r) f.push('unknown treatment'); else if (b.bill < r[0] || b.bill > r[1]) f.push(`price outside RM ${r[0]} to ${r[1]}`);
+    if (b.rescuer && all.filter(o => o !== b && o.rescuer === b.rescuer && o.raised < o.bill).length >= LIMITS.openBillsPerRescuer) f.push('too many open bills');
+    return f; },
+  // log: [{t: ms, match}] for one donor. Returns whether a gift is allowed and how much can be matched.
+  guard(log, now) { const day = log.filter(g => now - g.t < 864e5), min = log.filter(g => now - g.t < 6e4);
+    return { ok: min.length < LIMITS.giftsPerMinute, cap: Math.max(0, LIMITS.donorMatchPerDay - day.reduce((s, g) => s + g.match, 0)) }; },
+  finishAmount(p, cap) { const gap = p.bill - p.raised; return Math.max(gap - Math.min(p.match, cap), Math.ceil(gap / 2)); },
   score(model, x) { let s = 0; for (let n of model.trees) { while (Array.isArray(n)) n = x[n[0]] <= n[1] ? n[2] : n[3]; s += n; } return 1 / (1 + Math.exp(-s)); },
   // Exact 0/1 knapsack in whole ringgit: completes the bills with the greatest total urgency.
   // Matching is 1:1, so finishing a bill costs the pool half of what is left.
   allocate(pets, pool) {
-    pool = Math.max(0, Math.floor(pool)); const cost = pets.map(p => Math.ceil((p.bill - p.raised) / 2));
+    pool = Math.max(0, Math.floor(pool)); const cost = pets.map(p => p.held ? 0 : Math.ceil((p.bill - p.raised) / 2));
     let best = new Float64Array(pool + 1); const take = [];
     pets.forEach((p, i) => { const nx = best.slice(), t = new Uint8Array(pool + 1);
       if (cost[i] > 0) for (let c = cost[i]; c <= pool; c++) { const v = best[c - cost[i]] + p.risk; if (v > nx[c] + 1e-12) { nx[c] = v; t[c] = 1; } }
@@ -14,8 +30,8 @@ const Engine = {
     return out; },
   equalSplit(pets, pool) { const s = Math.floor(pool / pets.length); return pets.map(p => Math.min(s, Math.ceil((p.bill - p.raised) / 2))); },
   // A gift is matched 1:1 until the pet's reserved match or its bill runs out.
-  gift(p, amt) { const gap = p.bill - p.raised; if (!Number.isInteger(amt) || amt < 1 || gap <= 0) return null;
-    const own = Math.min(amt, gap), match = Math.min(own, p.match, gap - own);
+  gift(p, amt, cap = Infinity) { const gap = p.bill - p.raised; if (!Number.isInteger(amt) || amt < 1 || gap <= 0) return null;
+    const own = Math.min(amt, gap), match = Math.min(own, p.match, gap - own, cap);
     return { own, match, raised: p.raised + own + match, left: p.match - match }; }
 };
 if (typeof module !== 'undefined') module.exports = Engine;
