@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatchPaw</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#16302b;--mut:#54706a;--line:#d3dedb;--own:#e0702b;--match:#1d7d6b;--soft:#e2efec}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b19;--card:#182826;--ink:#e6f0ed;--mut:#9db5af;--line:#2d423e;--own:#f08c4c;--match:#4db8a2;--soft:#20393a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 16px 64px}h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:8px 0;max-width:18ch;letter-spacing:-.02em}h2{font-size:22px;margin:40px 0 8px}h3{margin:0;font-size:18px}
+p{margin:6px 0;max-width:65ch}.mut{color:var(--mut);font-size:14px}.note{background:var(--soft);padding:8px 12px;border-radius:8px;font-size:14px;max-width:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.bar{height:12px;border-radius:6px;background:var(--soft);display:flex;overflow:hidden;margin:12px 0 6px}.bar i{background:var(--own)}.bar b{background:var(--match);opacity:.55}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--match);background:transparent;color:var(--ink);cursor:pointer}button.go{background:#17695a;border-color:#17695a;color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--own);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}label{display:block;font-size:14px;color:var(--mut)}input,select{display:block;width:100%;font:inherit;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}#msg{min-height:24px;font-weight:600}
+</style></head><body><main>
+<p><strong>MatchPaw</strong></p><h1>Pay half a vet bill. A local business pays the rest.</h1>
+<p>Sponsors fund a pool. MatchPaw reserves it for the bills it can finish, starting with pets likely to wait longest for a home.</p>
+<p class="note">Prototype: pets are invented and payments are simulated. No money moves and nothing you type leaves this device.</p>
+<h2>Sponsor pool</h2><div class="card"><label for="pool">Pool size, RM (0 to 5,000)</label><input id="pool" type="number" min="0" max="5000" step="50" value="600" inputmode="numeric"><p id="poolmsg"></p>
+<p class="mut">Why 1:1? In a mailing to 50,083 past donors, a match offer raised the share who gave from 1.79% to 2.20%. Offering 3:1 brought in no clear extra donor money over 1:1. (Karlan &amp; List, 2007. US donors, so Malaysia needs its own test.)</p></div>
+<h2>Vet bills open now</h2><p id="msg" role="status"></p><div class="grid" id="pets"></div>
+<h2>Add a pet's bill</h2><form class="card" id="f">
+<label>Name<input name="name" required maxlength="30"></label><label>Type<select name="dog"><option value="0">Cat</option><option value="1">Dog</option></select></label>
+<label>Age, months<input name="age" type="number" min="0" max="240" value="12" required></label><label>Photos<input name="photos" type="number" min="0" max="30" value="2" required></label>
+<label>Vaccinated<select name="vacc"><option value="0">No</option><option value="1">Not sure</option><option value="2">Yes</option></select></label><label>Sterilised<select name="ster"><option value="0">No</option><option value="1">Not sure</option><option value="2">Yes</option></select></label>
+<label>Treatment<input name="need" required maxlength="40" placeholder="Sterilisation"></label><label>Bill, RM<input name="bill" type="number" min="10" max="5000" value="200" required></label>
+<button class="go">Add bill</button></form><p class="mut" id="model"></p>
+<div class="row"><button id="reset">Reset demo</button></div></main>
+<script src="engine.js"></script><script>
+const $=s=>document.querySelector(s),KEY='matchpaw1';let model,S;
+const seed=()=>({spent:0,pool:600,pets:[
+["Kopi","Sterilisation",180,60,{dog:1,age:30,photos:1}],["Mochi","Vaccination course",120,20,{dog:0,age:3,photos:5}],["Teh","Skin treatment",260,90,{dog:1,age:60,photos:2,ill:1}],
+["Bulan","Leg surgery",900,250,{dog:0,age:18,photos:3,ill:1}],["Roti","Deworming and vaccines",140,0,{dog:1,age:5,photos:0}],["Satay","Dental work",340,110,{dog:0,age:72,photos:1}]
+].map(([name,need,bill,raised,x])=>({name,need,bill,raised,x}))});
+const vec=x=>{const d={dog:0,age:12,mixed:1,male:0,size:1,fur:0,vacc:0,ster:0,ill:0,fee:0,photos:2,desc:200,...x};d.age=Math.min(d.age,120);d.photos=Math.min(d.photos,15);return model.features.map(k=>+d[k])};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const el=(t,txt,c)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(c)n.className=c;return n};
+function plan(){S.pets.forEach(p=>p.risk=Engine.score(model,vec(p.x)));const a=Engine.allocate(S.pets,S.pool-S.spent);S.pets.forEach((p,i)=>p.match=a[i])}
+function draw(){const free=S.pool-S.spent,res=S.pets.reduce((s,p)=>s+p.match,0),n=S.pets.filter(p=>p.match>0).length;
+$('#poolmsg').textContent=`RM ${S.spent} already matched. RM ${res} reserved to finish ${n} bill${n==1?'':'s'}. RM ${free-res} unreserved.`;
+const g=$('#pets');g.replaceChildren();[...S.pets].sort((a,b)=>(a.raised>=a.bill)-(b.raised>=b.bill)||(b.match>0)-(a.match>0)||b.risk-a.risk).forEach(p=>{const c=el('article',null,'card'),gap=p.bill-p.raised;
+c.append(el('h3',p.name),el('p',`${p.need}, RM ${p.bill}`),el('p',`${Math.round(p.risk*100)}% estimated chance of waiting over 100 days`,'mut'));
+const b=el('div',null,'bar'),i=el('i'),m=el('b');i.style.width=p.raised/p.bill*100+'%';m.style.width=Math.min(p.match,gap)/p.bill*100+'%';b.append(i,m);c.append(b);
+c.append(el('p',gap<=0?'Fully funded':`RM ${gap} to go. `+(p.match?`Gifts are doubled, up to RM ${p.match}.`:'No match reserved right now.')));
+if(gap>0){const r=el('div',null,'row');[...new Set([5,20,Math.max(1,gap-p.match)])].filter(v=>v<=gap).sort((x,y)=>x-y).forEach(v=>{const fin=v+Math.min(v,p.match)>=gap,q=el('button',fin?`Finish it: RM ${v}`:`Give RM ${v}`,fin?'go':'');q.onclick=()=>give(p,v);r.append(q)});c.append(r)}g.append(c)})}
+function give(p,v){const r=Engine.gift(p,v);if(!r)return;p.raised=r.raised;p.match=r.left;S.spent+=r.match;$('#msg').textContent=`Simulated: you gave RM ${r.own}`+(r.match?`, the sponsor added RM ${r.match}`:'')+` for ${p.name}.`;if(p.raised>=p.bill)plan();save();draw()}
+$('#pool').onchange=e=>{const v=Math.floor(+e.target.value);S.pool=Math.max(S.spent,Math.min(5000,Number.isFinite(v)?Math.max(0,v):0));e.target.value=S.pool;plan();save();draw()};
+$('#f').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(S.pets.length>=60){$('#msg').textContent='The demo holds up to 60 bills. Reset it to add more.';return}
+S.pets.push({name:d.name.trim()||'Unnamed',need:d.need.trim()||'Vet care',bill:Math.floor(+d.bill),raised:0,x:{dog:+d.dog,age:+d.age,photos:+d.photos,vacc:+d.vacc,ster:+d.ster}});plan();save();draw();$('#msg').textContent='Bill added. The pool has been re-planned.';e.target.reset();$('#msg').scrollIntoView({block:'center'})};
+$('#reset').onclick=()=>{S=seed();$('#pool').value=S.pool;plan();save();draw();$('#msg').textContent='Demo reset.'};
+fetch('model.json').then(r=>r.json()).then(m=>{model=m;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.pets){S=seed();plan()}$('#pool').value=S.pool;const q=m.metrics;$('#model').textContent=`Wait estimate: trained on ${q.n.toLocaleString('en')} past listings, cross-validated AUC ${q.auc_gbm} (simple baseline ${q.auc_logit}). It is an estimate, not a verdict on a pet.`;draw()}).catch(()=>{$('#msg').textContent='The model could not load. Refresh to try again.'});
+</script></body></html>
