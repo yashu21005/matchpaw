@@ -1,0 +1,1 @@
+`karlan_list_2007.dta`: Karlan, D. and List, J. A. (2007), "Does Price Matter in Charitable Giving?", American Economic Review 97(5). Harvard Dataverse, doi:10.7910/DVN/27853, CC0 1.0. Copied from github.com/embeddedlayers/replication-karlan-list-2007.

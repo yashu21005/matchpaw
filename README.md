@@ -3,6 +3,8 @@ Sponsor-matched vet bills for the Kaggle hackathon *PetFinder.my - AI Fur Good*.
 
 - `app/` static site; model and allocator run in the browser
 - `ml/train_wait.py` trains the long-wait model
+- `notebook/matchpaw.ipynb` Kaggle notebook (edit `notebook/build.py`, then rebuild); exports `model.json` for the app
+- `data/` donor-matching experiment, CC0
 - `tests/test.js` model parity, allocator optimality (vs brute force), gift edge cases
 
 Run: `python3 -m http.server -d app 8000`. Test: `node tests/test.js`.
