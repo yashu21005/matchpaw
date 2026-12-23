@@ -3,3 +3,5 @@ __pycache__/
 *.zip
 matchpaw-demo.html
 .ipynb_checkpoints/
+*.bin
+*.bin.json

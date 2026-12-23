@@ -13,10 +13,12 @@ a.deepEqual(E.gift({ bill: 100, raised: 0, match: 50 }, 50), { own: 50, match: 5
 a.deepEqual(E.gift({ bill: 101, raised: 0, match: 51 }, 500), { own: 101, match: 0, raised: 101, left: 51 });
 if (m.text) { m.text.idx = Object.fromEntries(m.text.words.map((w, i) => [w[0], i])); m.demos.forEach(q => a(Math.abs(E.textFeatures(q.d, m.text).text - q.text) < 1e-3, 'text parity')); a(m.text.words.length <= 2500); console.log('PASS text model matches Python on', m.demos.length, 'texts'); }
 // guards
-const L = E.LIMITS, b = o => ({ need: 'Sterilisation', bill: 200, raised: 0, invoice: 'A-1', clinic: 'Vet One', rescuer: 'r', ...o }), x1 = b({});
+const L = E.LIMITS, b = o => ({ need: 'Cat sterilisation', bill: 200, raised: 0, invoice: 'A-1', clinic: 'Demo Clinic A', rescuer: 'r', ...o }), x1 = b({});
 a.deepEqual(E.billFlags(x1, [x1]), []);
-a.deepEqual(E.billFlags(b({ invoice: ' a 1 ', clinic: 'VET ONE', rescuer: 'z' }), [x1]), ['invoice already used']);
+a.deepEqual(E.billFlags(b({ invoice: ' a 1 ', rescuer: 'z' }), [x1]), ['invoice already used']);
 a.equal(E.billFlags(b({ invoice: '', bill: 9000 }), []).length, 2); a.deepEqual(E.billFlags(b({ invoice: 'q' }), [x1, x1, x1]), ['too many open bills']);
+a.deepEqual(E.billFlags(b({ clinic: 'Fake Vet', invoice: 'n' }), []), ['clinic not confirmed yet']); a.equal(E.billFlags(b({ invoice: 'n', photoReused: 'Kopi' }), []).length, 1);
+const f = E.forecast({ users: 1000, rate: 1, gift: 20, pool: 150, feeFixed: 0, feePct: 1.5, server: 40 }); a.equal(f.donor, 200); a.equal(f.match, 150); a(Math.abs(f.net - 307) < 1e-9);
 a.deepEqual(E.allocate([{ bill: 100, raised: 0, risk: .9, held: true }, { bill: 100, raised: 0, risk: .1 }], 500), [0, 50]);
 a.deepEqual(E.gift({ bill: 900, raised: 0, match: 450 }, 450, 200), { own: 450, match: 200, raised: 650, left: 250 });
 for (let gap = 1; gap < 300; gap++) for (const cap of [0, 7, 200]) { const p = { bill: gap, raised: 0, match: Math.ceil(gap / 2) }, f = E.finishAmount(p, cap); a.equal(E.gift(p, f, cap).raised, gap); if (f > 1) a(E.gift(p, f - 1, cap).raised < gap); }

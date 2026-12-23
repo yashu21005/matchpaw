@@ -7,6 +7,8 @@
 ## How it works
 A local business, such as a pet shop or clinic, funds a match pool. A rescuer posts a bill. MatchPaw reserves the pool for bills it can complete, favouring pets likely to wait longest for a home. Every donor ringgit on those bills is matched 1:1 until the bill is paid.
 
+**What the sponsor gets:** its name on every matched bill, a hard spending limit, and a report of the bills it helped finish.
+
 **Who pays:** donors and sponsor businesses. **Where money goes:** to the clinic that issued the invoice, never to the person who posted it. In this prototype all pets, sponsors and payments are simulated.
 
 ## Model 1: who waits longest?
@@ -27,7 +29,9 @@ We re-analysed a randomised experiment by Karlan and List (2007), in which 50,08
 - 3:1 showed no clear gain in donor money over 1:1: about $0.00 per letter, 95% interval -$0.22 to +$0.21.
 - A 3:1 sponsor pays three times as much for each donor dollar.
 
-So MatchPaw uses 1:1. These were US donors reached by post, and a modest gain from larger matches cannot be ruled out. A Malaysian pilot should A/B test it.
+So MatchPaw uses 1:1. These were US donors reached by post, and a modest gain from larger matches cannot be ruled out. Matching may not be the best offer either: in a German field experiment, announcing a large lead gift worked better (Huck and Rasul, 2011). A Malaysian pilot should test both.
+
+**Who to ask first.** On the same data, a model scored on donors it had not seen ranks who gives with AUC 0.717. Asking the likeliest 20% reaches 50% of givers and 44% of the money. We also tried to predict who responds to the match itself; that failed on held-out donors, so everyone gets the same offer.
 
 ## Splitting the pool
 Spreading a pool evenly can leave every bill unfinished. We choose the set of bills with the greatest total urgency that the pool can complete, using an exact knapsack solver in the browser. It matched brute force in all 400 random tests.
@@ -44,17 +48,20 @@ Showing urgent, nearly finished bills first brings most of the benefit. Reservin
 
 ## Safeguards
 - One donor can draw at most RM 200 of match a day and give five times a minute.
-- A bill is held for a person to check if its invoice was already used or is missing, its price is unusual, or the rescuer already has three open bills.
-- Held bills get no match and cannot receive gifts.
+- A bill is held for a person to check if the clinic is not confirmed, the invoice is missing or reused, the price is unusual, the rescuer has three open bills, or **the photo has been used before**.
+- Held bills get no match and cannot receive gifts. A flag never rejects a bill by itself.
 
-The demo applies these limits on the device, so a real launch must enforce them on a server with verified accounts. The price ranges are placeholders until a partner clinic supplies real ones.
+**Reused-photo check.** [Large held-out test still running. Add its results here.]
+
+In this demo the limits, photo index and reviewer desk live on one device. A real launch must run them on a server with verified accounts.
 
 ## Running cost
-The app is 21.4 KB compressed and scoring costs nothing. Under stated assumptions, 1,000 monthly users would fund RM 200 to RM 800 of vet bills, against RM 45 to RM 60 in server costs and payment fees. Only the download size is measured. The full table is in `docs/costs.md`.
+Scoring and photo checks run on the visitor's device. Under stated assumptions, 1,000 monthly users would leave RM 159 to RM 754 for vet bills after fees and a RM 40 server. Only the download size is measured. See `docs/costs.md`, or change the assumptions in the app.
 
 ## Limitations
 - The wait data is historical, and the model shows association, not cause.
 - Wait risk is not medical urgency. A clinic should be able to override the order.
+- Sponsor matching is not a new idea, and other entries use it. Our contribution is choosing whole bills to finish, testing that choice against unpredictable donors, and reporting where it does not help.
 - We have not tested the app with real donors, rescuers or sponsors.
 
 ## Next step

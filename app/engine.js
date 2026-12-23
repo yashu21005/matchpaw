@@ -1,20 +1,26 @@
 // Pure logic shared by the page and the tests.
-// Price ranges are illustrative placeholders (RM). A partner clinic must replace them.
-const PRICES = { "Sterilisation": [80, 450], "Vaccination course": [40, 250], "Deworming and vaccines": [40, 280], "Skin treatment": [60, 500], "Dental work": [120, 900], "Surgery": [300, 3500] };
+// Price ranges in RM, [low, high]. Indicative only, from public price guides (see docs/costs.md); a partner clinic must confirm them.
+const PRICES = { "Cat sterilisation": [80, 800], "Dog sterilisation": [150, 1500], "Vaccination (one dose)": [40, 100], "Deworming": [20, 150], "Skin treatment": [60, 500], "Dental work": [150, 900], "Surgery": [300, 5000] };
+const CLINICS = ["Demo Clinic A", "Demo Clinic B"];
 const LIMITS = { donorMatchPerDay: 200, giftsPerMinute: 5, openBillsPerRescuer: 3 };
 const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const Engine = {
-  PRICES, LIMITS,
+  PRICES, LIMITS, CLINICS,
   // Reasons a bill must be checked by a person before sponsor money is reserved.
   billFlags(b, all) { const r = PRICES[b.need], f = [], inv = norm(b.invoice);
     if (!inv) f.push('no invoice number');
     else if (all.some(o => o !== b && norm(o.invoice) === inv && norm(o.clinic) === norm(b.clinic))) f.push('invoice already used');
     if (!r) f.push('unknown treatment'); else if (b.bill < r[0] || b.bill > r[1]) f.push(`price outside RM ${r[0]} to ${r[1]}`);
+    if (!CLINICS.includes(b.clinic)) f.push('clinic not confirmed yet');
+    if (b.photoReused) f.push(`photo looks the same as ${b.photoReused}'s`);
     if (b.rescuer && all.filter(o => o !== b && o.rescuer === b.rescuer && o.raised < o.bill).length >= LIMITS.openBillsPerRescuer) f.push('too many open bills');
     return f; },
   // log: [{t: ms, match}] for one donor. Returns whether a gift is allowed and how much can be matched.
   guard(log, now) { const day = log.filter(g => now - g.t < 864e5), min = log.filter(g => now - g.t < 6e4);
     return { ok: min.length < LIMITS.giftsPerMinute, cap: Math.max(0, LIMITS.donorMatchPerDay - day.reduce((s, g) => s + g.match, 0)) }; },
+  // Funds per month under adjustable assumptions. Fees apply to donor gifts; the sponsor pays the pool by one transfer.
+  forecast(o) { const gifts = o.users * o.rate / 100, donor = gifts * o.gift, match = Math.min(donor, o.pool), fees = gifts * o.feeFixed + donor * o.feePct / 100, cost = fees + o.server;
+    return { gifts, donor, match, fees, cost, net: donor + match - cost }; },
   finishAmount(p, cap) { const gap = p.bill - p.raised; return Math.max(gap - Math.min(p.match, cap), Math.ceil(gap / 2)); },
   score(model, x) { let s = 0; for (let n of model.trees) { while (Array.isArray(n)) n = x[n[0]] <= n[1] ? n[2] : n[3]; s += n; } return 1 / (1 + Math.exp(-s)); },
   // Exact 0/1 knapsack in whole ringgit: completes the bills with the greatest total urgency.

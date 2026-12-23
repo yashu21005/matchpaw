@@ -122,7 +122,25 @@ for hi in "23":
 md("""**Reading:** a match offer brought in more donors, but we find no clear extra donor money from 2:1 or 3:1 over 1:1, while the sponsor pays two or three times as much per donor dollar. MatchPaw therefore uses 1:1.
 
 **Limits:** these were US donors to a political-leaning nonprofit, by post, in 2005. The size of the effect in Malaysia is unknown and should be A/B tested. The intervals are wide enough that a modest benefit from larger matches cannot be ruled out.""")
-md("## 3. Export the model the app runs")
+md("""## 3. Who should be asked first?
+Using the same 50,083 letters, we predict who gives from how often, how long and how recently they gave before, plus household type. We leave out their largest past gift: it equals the new gift for 21% of givers, so it may already include it. Every score is for donors the model did not train on.""")
+py("""
+from sklearn.ensemble import HistGradientBoostingClassifier
+KX = k[["freq", "years", "mrm2", "female", "couple"]].astype(float); gy, tr_ = k.gave.astype(int).values, k.treatment.astype(float).astype(int).values
+mk = lambda: HistGradientBoostingClassifier(max_depth=3, learning_rate=.05, max_iter=120, random_state=0)
+pg, up = np.zeros(len(k)), np.zeros(len(k))
+for a_, b_ in StratifiedKFold(5, shuffle=True, random_state=0).split(KX, gy * 2 + tr_):
+    pg[b_] = mk().fit(KX.iloc[a_], gy[a_]).predict_proba(KX.iloc[b_])[:, 1]
+    q = [mk().fit(KX.iloc[a_[tr_[a_] == v]], gy[a_[tr_[a_] == v]]).predict_proba(KX.iloc[b_])[:, 1] for v in (0, 1)]; up[b_] = q[1] - q[0]
+print("AUC for giving", round(roc_auc_score(gy, pg), 3)); o = np.argsort(-pg); amt = k.amount.values
+print(pd.DataFrame([{"ask": f"{f:.0%} of donors", "givers reached": gy[o[:int(f * len(o))]].sum() / gy.sum(), "money reached": amt[o[:int(f * len(o))]].sum() / amt.sum()} for f in (.1, .2, .3, .5)]).round(3).to_string(index=False))
+eff = lambda i: (gy[i][tr_[i] == 1].mean() - gy[i][tr_[i] == 0].mean()) * 100
+hi, lo = np.where(up > np.median(up))[0], np.where(up <= np.median(up))[0]; rng = np.random.default_rng(0)
+bd = [eff(rng.choice(hi, len(hi))) - eff(rng.choice(lo, len(lo))) for _ in range(300)]
+print(f"Match effect, points: predicted strong responders {eff(hi):.2f}, the rest {eff(lo):.2f}; difference 95% interval {np.percentile(bd, [2.5, 97.5]).round(2)}")
+""")
+md("""**Reading:** asking the likeliest 20% first reaches about half of all givers, so a small sponsor pool can be announced to them before anyone else. We also tried to predict who responds to the *match itself*. That failed on held-out donors, so MatchPaw offers the same match to everyone.""")
+md("## 4. Export the model the app runs")
 py(r"""
 allrows = np.arange(len(y)); m, tm, feats = fit(FINAL, allrows)
 def t(n): return round(n["leaf_value"], 6) if "leaf_value" in n else [n["split_feature"], n["threshold"], t(n["left_child"]), t(n["right_child"])]
