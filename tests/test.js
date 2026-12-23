@@ -11,6 +11,7 @@ for (let t = 0; t < 400; t++) {
 a.equal(E.gift({ bill: 100, raised: 0, match: 50 }, 0), null); a.equal(E.gift({ bill: 100, raised: 100, match: 0 }, 5), null);
 a.deepEqual(E.gift({ bill: 100, raised: 0, match: 50 }, 50), { own: 50, match: 50, raised: 100, left: 0 });
 a.deepEqual(E.gift({ bill: 101, raised: 0, match: 51 }, 500), { own: 101, match: 0, raised: 101, left: 51 });
+if (m.text) { m.text.idx = Object.fromEntries(m.text.words.map((w, i) => [w[0], i])); m.demos.forEach(q => a(Math.abs(E.textFeatures(q.d, m.text).text - q.text) < 1e-3, 'text parity')); a(m.text.words.length <= 2500); console.log('PASS text model matches Python on', m.demos.length, 'texts'); }
 // guards
 const L = E.LIMITS, b = o => ({ need: 'Sterilisation', bill: 200, raised: 0, invoice: 'A-1', clinic: 'Vet One', rescuer: 'r', ...o }), x1 = b({});
 a.deepEqual(E.billFlags(x1, [x1]), []);

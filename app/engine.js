@@ -28,6 +28,14 @@ const Engine = {
     const out = new Array(pets.length).fill(0);
     for (let i = pets.length - 1, c = pool; i >= 0; i--) if (take[i][c]) { out[i] = cost[i]; c -= cost[i]; }
     return out; },
+  // Card order: open bills first, then matched, then most urgency per ringgit still needed.
+  order(a, b) { const v = p => p.risk / Math.max(1, p.bill - p.raised);
+    return (a.raised >= a.bill) - (b.raised >= b.bill) || !!a.held - !!b.held || (b.match > 0) - (a.match > 0) || v(b) - v(a); },
+  // Description text -> the features the notebook builds, kept identical to Python.
+  textFeatures(t, m) { const c = [...t], n = {}; (t.toLowerCase().match(/[a-z]{2,}/g) || []).forEach(w => { if (Object.hasOwn(m.idx, w)) n[w] = (n[w] || 0) + 1; });
+    let z = 0, dot = 0; for (const w in n) { const [idf, coef] = m.words[m.idx[w]].slice(1), v = (1 + Math.log(n[w])) * idf; z += v * v; dot += v * coef; }
+    return { text: m.intercept + (z ? dot / Math.sqrt(z) : 0), desc: Math.min(c.length, 1500), words: t.trim() ? t.trim().split(/\s+/).length : 0,
+      excl: Math.min((t.match(/!/g) || []).length, 20), digits: Math.min((t.match(/[0-9]/g) || []).length, 60), caps: (t.match(/[A-Z]/g) || []).length / (c.length + 1), lines: (t.match(/\n/g) || []).length }; },
   equalSplit(pets, pool) { const s = Math.floor(pool / pets.length); return pets.map(p => Math.min(s, Math.ceil((p.bill - p.raised) / 2))); },
   // A gift is matched 1:1 until the pet's reserved match or its bill runs out.
   gift(p, amt, cap = Infinity) { const gap = p.bill - p.raised; if (!Number.isInteger(amt) || amt < 1 || gap <= 0) return null;

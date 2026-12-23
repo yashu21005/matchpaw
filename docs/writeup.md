@@ -18,7 +18,7 @@ We predict whether a listing is still not adopted after 100 days, using 11,565 s
 | Rescuers never seen in training | Logistic regression | 0.684 |
 | Random split | Gradient boosting | 0.770 |
 
-The random split looks better because the same rescuer's listings fall on both sides. We report the stricter figure. [Add the calibration and "where it goes wrong" findings from the notebook.]
+The random split looks better because the same rescuer's listings fall on both sides. We report the stricter figure. [Replace this section with the upgraded model's results once the new notebook has run.] [Add the calibration and "where it goes wrong" findings from the notebook.]
 
 ## Evidence 2: how large should the match be?
 We re-analysed a randomised experiment by Karlan and List (2007), in which 50,083 past donors received a plain letter or a 1:1, 2:1 or 3:1 match offer.
@@ -30,7 +30,17 @@ We re-analysed a randomised experiment by Karlan and List (2007), in which 50,08
 So MatchPaw uses 1:1. These were US donors reached by post, and a modest gain from larger matches cannot be ruled out. A Malaysian pilot should A/B test it.
 
 ## Splitting the pool
-Spreading a pool evenly can leave every bill unfinished. We choose the set of bills with the greatest total urgency that the pool can complete, using an exact knapsack solver in the browser. It matched brute force in all 400 random tests. It assumes donors will cover their half, which only a pilot can confirm.
+Spreading a pool evenly can leave every bill unfinished. We choose the set of bills with the greatest total urgency that the pool can complete, using an exact knapsack solver in the browser. It matched brute force in all 400 random tests.
+
+We then stress-tested it with simulated, unpredictable donors: 20 bills, a RM 1,000 pool and 200 runs per scenario. "Urgency finished" adds up the long-wait risk of pets whose bills were completed. Here half of visitors pick from the top three cards:
+
+| Visits | First come, oldest on top | First come, urgent on top | MatchPaw without the model | MatchPaw |
+|---|---|---|---|---|
+| 2,000 | 0.70 | **1.80** | 1.57 | 1.77 |
+| 6,000 | 2.37 | 4.15 | 4.01 | **4.48** |
+| 14,000 | 4.13 | 5.61 | 5.64 | **5.88** |
+
+Showing urgent, nearly finished bills first brings most of the benefit. Reserving the pool adds a further 5% to 8% once traffic is moderate, but nothing when donors are scarce. The model adds 4% to 13%. An alternative that focused the match on three bills did worse overall, so we dropped it. These are invented scenarios, not forecasts. Run `node tests/simulate.js` to reproduce them, including the case where nobody follows the card order.
 
 ## Safeguards
 - One donor can draw at most RM 200 of match a day and give five times a minute.
